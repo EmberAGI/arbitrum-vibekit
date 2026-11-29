@@ -52,6 +52,19 @@ function readString(value: unknown): string | null {
   return typeof value === 'string' && value.trim().length > 0 ? value.trim() : null;
 }
 
+export function resolveSecretValue(input: {
+  directValue?: unknown;
+  filePath?: unknown;
+}): string | null {
+  const directValue = readString(input.directValue);
+  if (directValue !== null) {
+    return directValue;
+  }
+
+  const filePath = readString(input.filePath);
+  return filePath === null ? null : readString(fs.readFileSync(filePath, 'utf8'));
+}
+
 function readHexAddress(value: unknown): `0x${string}` | null {
   const normalized = readString(value);
   return normalized?.startsWith('0x') ? (normalized.toLowerCase() as `0x${string}`) : null;
@@ -234,8 +247,14 @@ async function maybeCreateManagedOnboardingIssuers(input: {
     readString(process.env.PORTFOLIO_MANAGER_OWS_VAULT_PATH) ??
     readString(portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_VAULT_PATH);
   const controllerPassphrase =
-    readString(process.env.PORTFOLIO_MANAGER_OWS_PASSPHRASE) ??
-    readString(portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_PASSPHRASE) ??
+    resolveSecretValue({
+      directValue: process.env.PORTFOLIO_MANAGER_OWS_PASSPHRASE,
+      filePath: process.env.PORTFOLIO_MANAGER_OWS_PASSPHRASE_FILE,
+    }) ??
+    resolveSecretValue({
+      directValue: portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_PASSPHRASE,
+      filePath: portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_PASSPHRASE_FILE,
+    }) ??
     undefined;
 
   if (!controllerWalletName) {
@@ -423,8 +442,14 @@ async function maybeCreateSubagentRuntimes(input: {
     readString(process.env.PORTFOLIO_MANAGER_OWS_VAULT_PATH) ??
     readString(portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_VAULT_PATH);
   const controllerPassphrase =
-    readString(process.env.PORTFOLIO_MANAGER_OWS_PASSPHRASE) ??
-    readString(portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_PASSPHRASE) ??
+    resolveSecretValue({
+      directValue: process.env.PORTFOLIO_MANAGER_OWS_PASSPHRASE,
+      filePath: process.env.PORTFOLIO_MANAGER_OWS_PASSPHRASE_FILE,
+    }) ??
+    resolveSecretValue({
+      directValue: portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_PASSPHRASE,
+      filePath: portfolioManagerEnv.PORTFOLIO_MANAGER_OWS_PASSPHRASE_FILE,
+    }) ??
     undefined;
   const lendingEnv = parseDotEnvFile(
     path.join(input.vibekitRoot, 'typescript/clients/web-ag-ui/apps/agent-ember-lending/.env'),
