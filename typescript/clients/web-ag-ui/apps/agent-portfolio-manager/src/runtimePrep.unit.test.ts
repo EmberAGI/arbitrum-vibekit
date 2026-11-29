@@ -1,6 +1,33 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+
 import { describe, expect, it, vi } from 'vitest';
 
-import { resolveManagedSharedEmberBootstrap } from '../../../scripts/smoke/support/runtimePrep.js';
+import {
+  resolveManagedSharedEmberBootstrap,
+  resolveSecretValue,
+} from '../../../scripts/smoke/support/runtimePrep.js';
+
+describe('resolveSecretValue', () => {
+  it('loads a mounted secret file when no direct value is configured', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'shared-ember-secret-'));
+    const secretFile = path.join(directory, 'passphrase');
+
+    try {
+      fs.writeFileSync(secretFile, 'mounted-passphrase\n', { mode: 0o600 });
+
+      expect(
+        resolveSecretValue({
+          directValue: undefined,
+          filePath: secretFile,
+        }),
+      ).toBe('mounted-passphrase');
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
 
 describe('resolveManagedSharedEmberBootstrap', () => {
   it('awaits the async reference bootstrap before layering managed harness overrides', async () => {
